@@ -1,0 +1,306 @@
+{
+  "info": {
+    "name": "Produto API - Consultas",
+    "description": "Coleção para testar as consultas do ProdutoRepository.\n\nOrdem sugerida:\n1. Rode a pasta '0 - Preparação' (cria uma categoria e produtos, e salva categoriaId/categoriaNome nas variáveis da coleção).\n2. Rode as pastas de consultas.\n\nVariáveis da coleção: baseUrl, categoriaId, categoriaNome.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://127.0.0.1:8080" },
+    { "key": "categoriaId", "value": "1" },
+    { "key": "categoriaNome", "value": "Informatica" }
+  ],
+  "item": [
+    {
+      "name": "0 - Preparação",
+      "item": [
+        {
+          "name": "Criar categoria",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Nome único para não conflitar com categorias já existentes",
+                  "const nome = 'Informatica ' + Date.now();",
+                  "pm.collectionVariables.set('categoriaNome', nome);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));",
+                  "const body = pm.response.json();",
+                  "pm.collectionVariables.set('categoriaId', body.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"{{categoriaNome}}\"\n}"
+            },
+            "url": "{{baseUrl}}/api/categorias"
+          }
+        },
+        {
+          "name": "Criar produto - Notebook (caro, estoque alto)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('Status 201', () => pm.response.to.have.status(201));"]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Notebook\",\n  \"descricao\": \"Notebook 16GB RAM\",\n  \"preco\": 4500.00,\n  \"quantidade\": 10,\n  \"categoriaId\": {{categoriaId}}\n}"
+            },
+            "url": "{{baseUrl}}/api/produtos"
+          }
+        },
+        {
+          "name": "Criar produto - Mouse (barato, estoque baixo)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('Status 201', () => pm.response.to.have.status(201));"]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Mouse\",\n  \"descricao\": \"Mouse sem fio\",\n  \"preco\": 80.00,\n  \"quantidade\": 3,\n  \"categoriaId\": {{categoriaId}}\n}"
+            },
+            "url": "{{baseUrl}}/api/produtos"
+          }
+        }
+      ]
+    },
+    {
+      "name": "1 - Consultas derivadas (nome do método)",
+      "item": [
+        {
+          "name": "Buscar por nome (containing ignore case)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 200', () => pm.response.to.have.status(200));"] } }],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/produtos/buscar?nome=note",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "produtos", "buscar"],
+              "query": [{ "key": "nome", "value": "note" }]
+            }
+          }
+        },
+        {
+          "name": "Buscar por categoria (findByCategoriaId)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 200', () => pm.response.to.have.status(200));"] } }],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/produtos/categoria/{{categoriaId}}"
+          }
+        },
+        {
+          "name": "Buscar por faixa de preço (between)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 200', () => pm.response.to.have.status(200));"] } }],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/produtos/preco?minimo=50&maximo=500",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "produtos", "preco"],
+              "query": [
+                { "key": "minimo", "value": "50" },
+                { "key": "maximo", "value": "500" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Buscar quantidade maior que",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status 200', () => pm.response.to.have.status(200));"] } }],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/produtos/quantidade?quantidade=5",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "produtos", "quantidade"],
+              "query": [{ "key": "quantidade", "value": "5" }]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "2 - Consultas @Query (JPQL)",
+      "item": [
+        {
+          "name": "Produtos mais caros que",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Todos com preço > 1000', () => {",
+                  "  pm.response.json().forEach(p => pm.expect(p.preco).to.be.above(1000));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/produtos/mais-caros?preco=1000",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "produtos", "mais-caros"],
+              "query": [{ "key": "preco", "value": "1000" }]
+            }
+          }
+        },
+        {
+          "name": "Buscar por categoria com JOIN",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Todos da categoria informada', () => {",
+                  "  const id = Number(pm.collectionVariables.get('categoriaId'));",
+                  "  pm.response.json().forEach(p => pm.expect(p.categoria.id).to.eql(id));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/produtos/categoria/{{categoriaId}}/query"
+          }
+        },
+        {
+          "name": "Valor total do estoque",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Retorna valorTotal', () => pm.expect(pm.response.json()).to.have.property('valorTotal'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/produtos/estoque/valor-total"
+          }
+        }
+      ]
+    },
+    {
+      "name": "3 - Consultas nativas (SQL)",
+      "item": [
+        {
+          "name": "Produtos com estoque baixo",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Todos com quantidade < 5', () => {",
+                  "  pm.response.json().forEach(p => pm.expect(p.quantidade).to.be.below(5));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/produtos/estoque/baixo?quantidade=5",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "produtos", "estoque", "baixo"],
+              "query": [{ "key": "quantidade", "value": "5" }]
+            }
+          }
+        },
+        {
+          "name": "Produtos por nome da categoria",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Todos da categoria informada', () => {",
+                  "  const nome = pm.collectionVariables.get('categoriaNome');",
+                  "  pm.response.json().forEach(p => pm.expect(p.categoria.nome).to.eql(nome));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/produtos/categoria/nome?nome={{categoriaNome}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "produtos", "categoria", "nome"],
+              "query": [{ "key": "nome", "value": "{{categoriaNome}}" }]
+            }
+          }
+        },
+        {
+          "name": "Valor do estoque por categoria",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Cada item tem categoria e valorTotal', () => {",
+                  "  pm.response.json().forEach(i => {",
+                  "    pm.expect(i).to.have.property('categoria');",
+                  "    pm.expect(i).to.have.property('valorTotal');",
+                  "  });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/produtos/estoque/valor-por-categoria"
+          }
+        }
+      ]
+    }
+  ]
+}
